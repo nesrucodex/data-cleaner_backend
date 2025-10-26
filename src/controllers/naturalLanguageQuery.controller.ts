@@ -10,6 +10,7 @@ import { DataSourceRouterService, RoutingDecision } from "../services/dataSource
 import { NaturalLanguageQueryAIService } from "../services/naturalLanguageQueryAIService.service";
 import { NaturalLanguageQueryAIServiceDMS } from "../services/naturalLanguageQueryAIService.dms.service";
 import { MarkdownSummaryAIService } from "../services/markdownSummaryAI.service";
+import { EXECUTE_SQL_AUTOMATICALLY } from "../config/env";
 
 // utils/extractDatabaseError.ts
 export function extractDatabaseError(error: any): string {
@@ -45,11 +46,9 @@ export const naturalLanguageQueryController = expressAsyncWrapper(
             userId: (req as any).user?.id || null,
         });
 
-        console.log({routingDecision})
+        console.log({ routingDecision })
 
-
-
-        // ✅ SHORT-CIRCUIT: If general question, return markdown immediately
+        // SHORT-CIRCUIT: If general question, return markdown immediately
         if (routingDecision.target === "general" && routingDecision.markdownResponse) {
             return APIResponseWriter({
                 res,
@@ -62,12 +61,12 @@ export const naturalLanguageQueryController = expressAsyncWrapper(
             });
         }
 
-        // ❌ Handle edge case: general without markdown (shouldn’t happen)
+        // Handle edge case: general without markdown (shouldn’t happen)
         if (routingDecision.target === "general") {
             throw RouteError.BadRequest("General question detected but no response generated.");
         }
 
-        // ✅ Handle unknown target
+        // Handle unknown target
         if (routingDecision.target === "unknown") {
             throw RouteError.BadRequest(
                 routingDecision.reason || "Cannot determine which system contains this data. Please clarify your question."
@@ -96,6 +95,26 @@ export const naturalLanguageQueryController = expressAsyncWrapper(
                     sqlToRun = sqlToRun.replace(/\bLIMIT \?/i, `LIMIT ${limit}`);
                 }
 
+                // If execution is disabled, return markdown summary immediately without hitting DB
+                if (!EXECUTE_SQL_AUTOMATICALLY) {
+                    const markdownService = new MarkdownSummaryAIService();
+                    const markdownSummary = await markdownService.generateSummary({
+                        question: cleanedQuestion,
+                        sql: sqlToRun,
+                        results: [],
+                        errorFeedback: errorFeedbackLog,
+                        dataSource: routingDecision.target,
+                    });
+
+                    return APIResponseWriter({
+                        res,
+                        message: "Query plan generated (execution skipped)",
+                        statusCode: StatusCodes.OK,
+                        success: true,
+                        data: { markdown: markdownSummary },
+                    });
+                }
+
                 const rawResults = await prismaClient.$queryRawUnsafe<any[]>(sqlToRun);
                 const results = Array.isArray(rawResults) ? rawResults : [];
 
@@ -107,7 +126,7 @@ export const naturalLanguageQueryController = expressAsyncWrapper(
                     userId: (req as any).user?.id || null,
                 });
 
-                // ✅ Generate AI-powered Markdown summary
+                // Generate AI-powered Markdown summary
                 const markdownService = new MarkdownSummaryAIService();
                 const markdownSummary = await markdownService.generateSummary({
                     question: cleanedQuestion,
@@ -158,7 +177,7 @@ export const naturalLanguageQueryController = expressAsyncWrapper(
             }
         }
 
-        // ✅ FINAL FALLBACK: Still generate friendly Markdown even after failure
+        // FINAL FALLBACK: Still generate friendly Markdown even after failure
         const markdownServiceFallback = new MarkdownSummaryAIService();
         const fallbackMarkdown = await markdownServiceFallback.generateSummary({
             question: cleanedQuestion,
@@ -168,14 +187,13 @@ export const naturalLanguageQueryController = expressAsyncWrapper(
             dataSource: routingDecision.target,
         });
 
+        // If execution is disabled or DB failed, still return 200 with markdown to keep UI responsive
         return APIResponseWriter({
             res,
-            message: "Failed to execute query after multiple attempts.",
-            statusCode: StatusCodes.BAD_REQUEST,
-            success: false,
-            data: {
-                markdown: fallbackMarkdown,
-            },
+            message: EXECUTE_SQL_AUTOMATICALLY ? "Failed to execute query after multiple attempts." : "Query plan generated (execution skipped)",
+            statusCode: StatusCodes.OK,
+            success: true,
+            data: { markdown: fallbackMarkdown },
         });
     }
 );

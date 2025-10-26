@@ -4,7 +4,7 @@ import cors from "cors";
 import expressRouteErrorHandlerMiddleware from "./middlewares/expressRouteErrorHandler";
 import rateLimiter from "./middlewares/rateLimiter";
 
-import { swaggerRoute, healthRoute, tablesRoute, cleanupRoute } from "./routes";
+import { swaggerRoute, healthRoute, tablesRoute, cleanupRoute, fkreRoute } from "./routes";
 import path from "path";
 import { HEALTH_CHECK_URL, NODE_ENV } from "./config/env";
 import { startHealthCheckCron } from "./crons";
@@ -41,6 +41,7 @@ app.use("/api/v1/health", healthRoute);
 app.use("/api/v1/tables", tablesRoute);
 app.use("/api/v1/cleanup", cleanupRoute);
 app.use("/api/v1/natural-query", naturalQueryRoute);
+app.use("/api/v1/fkre", fkreRoute);
 
 app.get("/test", async (_, res) => {
   const entities = await entitiesPrisma.entity.findMany({

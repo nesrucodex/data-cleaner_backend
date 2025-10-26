@@ -1,6 +1,7 @@
 generator client {
-  provider = "prisma-client-js"
-  output   = "../generated/client/dms_prod"
+  provider      = "prisma-client-js"
+  output        = "../generated/client/dms_prod"
+  binaryTargets = ["native", "windows"]
 }
 
 datasource db {

@@ -23,6 +23,18 @@ const AI_FOUNDRY_ENDPOINT = process.env.AI_FOUNDRY_ENDPOINT as string;
 // ✅ phpMyAdmin
 const PHPMYADMIN_URL = process.env.PHPMYADMIN_URL as string;
 
+// ✅ FKRE (AI SQL) integration flags
+// Default embeddings disabled to avoid heavy deps unless explicitly enabled
+const DISABLE_EMBEDDINGS = (process.env.DISABLE_EMBEDDINGS || "true").toLowerCase() === "true";
+const USE_LOCAL_EMBEDDINGS = (process.env.USE_LOCAL_EMBEDDINGS || "false").toLowerCase() === "true";
+const EMBEDDING_METHOD = process.env.EMBEDDING_METHOD || (USE_LOCAL_EMBEDDINGS ? "local" : "azure");
+const EXECUTE_SQL_AUTOMATICALLY = (process.env.EXECUTE_SQL_AUTOMATICALLY || "false").toLowerCase() === "true";
+
+// Schema files (relative to data-cleaner_backend working directory by default)
+// Point to local copies under ./schemas by default (FKRE will auto-copy from ai-sql-backend if missing)
+const ENTITIES_SCHEMA_PATH = process.env.ENTITIES_SCHEMA_PATH || "./schemas/entities_prod_definition.txt";
+const DMS_SCHEMA_PATH = process.env.DMS_SCHEMA_PATH || "./schemas/dms_prod_definition.txt";
+
 export {
   PORT,
   NODE_ENV,
@@ -39,4 +51,11 @@ export {
   AZURE_OPENAI_API_VERSION,
   AI_FOUNDRY_ENDPOINT,
   PHPMYADMIN_URL,
+  // FKRE exports
+  DISABLE_EMBEDDINGS,
+  USE_LOCAL_EMBEDDINGS,
+  EMBEDDING_METHOD,
+  EXECUTE_SQL_AUTOMATICALLY,
+  ENTITIES_SCHEMA_PATH,
+  DMS_SCHEMA_PATH,
 };
