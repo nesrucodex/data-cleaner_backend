@@ -3,6 +3,7 @@ generator client {
   output          = "../generated/client/entities_prod"
   previewFeatures = ["views"]
   schemas         = ["entities_prod"]
+  binaryTargets   = ["native", "windows"]
 }
 
 datasource db {

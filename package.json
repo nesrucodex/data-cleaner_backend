@@ -32,6 +32,7 @@
     "@azure/identity": "^4.10.2",
     "@azure/openai": "^2.0.0",
     "@prisma/client": "^6.12.0",
+    "@xenova/transformers": "^2.17.2",
     "axios": "^1.11.0",
     "cors": "^2.8.5",
     "date-fns": "^4.1.0",
